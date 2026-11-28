@@ -41,10 +41,11 @@ internal sealed unsafe partial class Engine
         float sc = _scale;
         float prev = p.X;
         p.X += p.Dir * 110f * sc * dt;
-        float blade = 13f * sc;
+        float blade = 13f * sc, rear = 14f * sc;
 
-        // Счищаем снег под отвалом.
-        float a = Math.Min(prev, p.X) + p.Dir * blade, b = Math.Max(prev, p.X) + p.Dir * blade;
+        // Счищаем снег по всей длине трактора — от кормы до отвала, — чтобы позади не оставалось полос.
+        float a = Math.Min(prev, p.X) + Math.Min(p.Dir * blade, -p.Dir * rear);
+        float b = Math.Max(prev, p.X) + Math.Max(p.Dir * blade, -p.Dir * rear);
         int x0 = Math.Max(0, (int)a - s.Rect.Left), x1 = Math.Min(s.H.Length - 1, (int)b - s.Rect.Left);
         for (int x = x0; x <= x1; x++)
         {
@@ -64,6 +65,7 @@ internal sealed unsafe partial class Engine
                 Vx = p.Dir * (70f + 130f * (float)_rng.NextDouble()) * sc,
                 Vy = -(90f + 150f * (float)_rng.NextDouble()) * sc,
                 R = (1.1f + 1.3f * (float)_rng.NextDouble()) * sc,
+                Skip = p.Surf,
             });
         }
 
@@ -94,6 +96,7 @@ internal sealed unsafe partial class Engine
                     Vx = p.Dir * 120f * sc * (float)_rng.NextDouble(),
                     Vy = -160f * sc * (float)_rng.NextDouble(),
                     R = (1.2f + 1.4f * (float)_rng.NextDouble()) * sc,
+                    Skip = p.Surf,
                 });
         }
     }
@@ -133,7 +136,7 @@ internal sealed unsafe partial class Engine
                 if (occupied) continue;
             }
 
-            float pad = 22f * _scale;
+            float pad = 14f * _scale; // корма у самого края в начале, отвал у самого края в конце
             float dir = _rng.Next(2) == 0 ? 1f : -1f;
             float from = dir > 0 ? seg.A + pad : seg.B - pad;
             _plows.Add(new PlowState

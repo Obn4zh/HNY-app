@@ -13,7 +13,7 @@
     <TieredPGO>true</TieredPGO>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <ApplicationIcon>assets\HNY.ico</ApplicationIcon>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Product>HNY</Product>
     <AssemblyTitle>HNY вЂ” Happy New Year</AssemblyTitle>
     <Company>HNY</Company>

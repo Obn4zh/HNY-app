@@ -37,6 +37,7 @@ internal sealed unsafe partial class Engine : IDisposable
     {
         public float X, Y, Vx, Vy, R;
         public IntPtr Skip; // окно, с которого комок стряхнули: обратно на него он не садится
+        public float Snow;  // сколько снега несёт комок (сумма высот столбиков, px); столько же и ляжет при приземлении
     }
 
     sealed class Surface
@@ -497,6 +498,7 @@ internal sealed unsafe partial class Engine : IDisposable
                     Vy = (float)_rng.NextDouble() * 60f * _scale,
                     R = (1.2f + (float)_rng.NextDouble() * 1.6f) * _scale,
                     Skip = s.Hwnd,
+                    Snow = h[x] * fraction * step / spawnChance,
                 });
             }
         }
@@ -589,7 +591,7 @@ internal sealed unsafe partial class Engine : IDisposable
                 }
                 if (hit != null)
                 {
-                    Deposit(hit, ix - hit.Rect.Left, c.R * 2.2f);
+                    DepositAmount(hit, ix - hit.Rect.Left, c.Snow);
                     ClumpsLanded++;
                     landed = true;
                 }
@@ -612,6 +614,24 @@ internal sealed unsafe partial class Engine : IDisposable
         foreach (var (a, b) in s.Visible)
             if (ax >= a && ax < b) return true;
         return false;
+    }
+
+    /// <summary>Кладёт на поверхность ровно <paramref name="amount"/> снега холмиком — снег не берётся из ниоткуда.</summary>
+    void DepositAmount(Surface s, int x, float amount)
+    {
+        if (amount <= 0) return;
+        int half = Math.Max(2, (int)(6 * _scale));
+        float peak = amount / (half + 1); // площадь треугольника шириной 2*half+1 с такой вершиной ≈ amount
+        var h = s.H;
+        var cap = s.Cap;
+        for (int i = -half; i <= half; i++)
+        {
+            int xi = x + i;
+            if ((uint)xi >= (uint)h.Length) continue;
+            float v = h[xi] + peak * (1f - Math.Abs(i) / (half + 1f));
+            h[xi] = v < cap[xi] ? v : cap[xi];
+        }
+        s.Touched = true;
     }
 
     void Deposit(Surface s, int x, float r)
